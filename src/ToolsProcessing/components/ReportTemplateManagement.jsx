@@ -17,23 +17,23 @@ import useStore from '../../stores/ProjectData';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
-const parseDateSafe = (dateVal) => {
+const parseDateSafe = (dateVal, assumeUtc = true) => {
   if (!dateVal) return null;
   if (dateVal instanceof Date) return isNaN(dateVal.getTime()) ? null : dateVal;
   let s = String(dateVal).trim();
   if (!s || s === '-') return null;
   if (s.includes(' ') && !s.includes('T')) s = s.replace(' ', 'T');
-  if (!s.endsWith('Z') && !s.includes('+') && !/-\d{2}:\d{2}$/.test(s)) {
+  if (assumeUtc && !s.endsWith('Z') && !s.includes('+') && !/-\d{2}:\d{2}$/.test(s)) {
     s += 'Z';
   }
   const d = new Date(s);
   return isNaN(d.getTime()) ? null : d;
 };
 
-const formatDateTimeToIST = (dateVal) => {
+const formatDateTimeToIST = (dateVal, assumeUtc = true) => {
   if (!dateVal) return '-';
   try {
-    const d = parseDateSafe(dateVal);
+    const d = parseDateSafe(dateVal, assumeUtc);
     if (!d) return '-';
     return d.toLocaleString('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -550,10 +550,10 @@ const ReportTemplateManagement = ({
           return sign * ((a.lot ?? 0) - (b.lot ?? 0));
         case 'generatedOn': {
           const ad = viewType === 'Report'
-            ? (parseDateSafe(a.rows[0]?.versions?.[0]?.generatedOn)?.getTime() || 0)
+            ? (parseDateSafe(a.rows[0]?.versions?.[0]?.generatedOn, false)?.getTime() || 0)
             : (parseDateSafe(a.rows[0]?._dbRow?.generatedAt ?? a.rows[0]?._dbRow?.GeneratedAt)?.getTime() || 0);
           const bd = viewType === 'Report'
-            ? (parseDateSafe(b.rows[0]?.versions?.[0]?.generatedOn)?.getTime() || 0)
+            ? (parseDateSafe(b.rows[0]?.versions?.[0]?.generatedOn, false)?.getTime() || 0)
             : (parseDateSafe(b.rows[0]?._dbRow?.generatedAt ?? b.rows[0]?._dbRow?.GeneratedAt)?.getTime() || 0);
           return sign * (ad - bd);
         }
@@ -990,7 +990,7 @@ const ReportTemplateManagement = ({
             <div className="rtm-cell rtm-cell--gen">
               <span className="rtm-label">Generated</span>
               <span className="rtm-val rtm-val--muted" style={{ fontSize: 12 }}>
-                {formatDateTimeToIST(headerData.generatedOn)}
+                {formatDateTimeToIST(headerData.generatedOn, viewType !== 'Report')}
               </span>
               <span className="rtm-val" style={{ fontSize: 12, color: '#475569' }}>
                 {headerData.generatedBy}
@@ -1106,7 +1106,7 @@ const ReportTemplateManagement = ({
                           )}
                           {rvc('generated') && (
                             <td>
-                              <div style={{ fontSize: 12, color: '#64748b' }}>{formatDateTimeToIST(v?.generatedOn)}</div>
+                              <div style={{ fontSize: 12, color: '#64748b' }}>{formatDateTimeToIST(v?.generatedOn, false)}</div>
                               <div style={{ fontSize: 12, color: '#334155' }}>{resolveUserName(v?.generatedByUserId, v?.generatedBy)}</div>
                             </td>
                           )}
