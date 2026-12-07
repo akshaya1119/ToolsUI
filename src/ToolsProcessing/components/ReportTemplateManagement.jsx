@@ -17,23 +17,24 @@ import useStore from '../../stores/ProjectData';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
-const formatDateTimeToIST = (dateVal) => {
+const parseDateSafe = (dateVal, assumeUtc = true) => {
+  if (!dateVal) return null;
+  if (dateVal instanceof Date) return isNaN(dateVal.getTime()) ? null : dateVal;
+  let s = String(dateVal).trim();
+  if (!s || s === '-') return null;
+  if (s.includes(' ') && !s.includes('T')) s = s.replace(' ', 'T');
+  if (assumeUtc && !s.endsWith('Z') && !s.includes('+') && !/-\d{2}:\d{2}$/.test(s)) {
+    s += 'Z';
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+};
+
+const formatDateTimeToIST = (dateVal, assumeUtc = true) => {
   if (!dateVal) return '-';
   try {
-    let dateStr = String(dateVal);
-    // If it doesn't end with Z and doesn't contain a timezone offset, and is in ISO-like format, append 'Z'
-    if (
-      !dateStr.endsWith('Z') &&
-      !dateStr.includes('+') &&
-      !dateStr.match(/-\d{2}:\d{2}$/)
-    ) {
-      if (dateStr.includes(' ') && !dateStr.includes('T')) {
-        dateStr = dateStr.replace(' ', 'T');
-      }
-      dateStr = `${dateStr}Z`;
-    }
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return '-';
+    const d = parseDateSafe(dateVal, assumeUtc);
+    if (!d) return '-';
     return d.toLocaleString('en-IN', {
       timeZone: 'Asia/Kolkata',
       day: '2-digit',
@@ -503,8 +504,8 @@ const ReportTemplateManagement = ({
     const groups = [];
     groupMap.forEach((g) => {
       g.rows.sort((a, b) =>
-        new Date(b._dbRow?.generatedAt ?? b._dbRow?.GeneratedAt ?? 0) -
-        new Date(a._dbRow?.generatedAt ?? a._dbRow?.GeneratedAt ?? 0)
+        (parseDateSafe(b._dbRow?.generatedAt ?? b._dbRow?.GeneratedAt)?.getTime() || 0) -
+        (parseDateSafe(a._dbRow?.generatedAt ?? a._dbRow?.GeneratedAt)?.getTime() || 0)
       );
       groups.push(g);
     });
@@ -549,11 +550,11 @@ const ReportTemplateManagement = ({
           return sign * ((a.lot ?? 0) - (b.lot ?? 0));
         case 'generatedOn': {
           const ad = viewType === 'Report'
-            ? new Date(a.rows[0]?.versions?.[0]?.generatedOn ?? 0)
-            : new Date(a.rows[0]?._dbRow?.generatedAt ?? a.rows[0]?._dbRow?.GeneratedAt ?? 0);
+            ? (parseDateSafe(a.rows[0]?.versions?.[0]?.generatedOn, false)?.getTime() || 0)
+            : (parseDateSafe(a.rows[0]?._dbRow?.generatedAt ?? a.rows[0]?._dbRow?.GeneratedAt)?.getTime() || 0);
           const bd = viewType === 'Report'
-            ? new Date(b.rows[0]?.versions?.[0]?.generatedOn ?? 0)
-            : new Date(b.rows[0]?._dbRow?.generatedAt ?? b.rows[0]?._dbRow?.GeneratedAt ?? 0);
+            ? (parseDateSafe(b.rows[0]?.versions?.[0]?.generatedOn, false)?.getTime() || 0)
+            : (parseDateSafe(b.rows[0]?._dbRow?.generatedAt ?? b.rows[0]?._dbRow?.GeneratedAt)?.getTime() || 0);
           return sign * (ad - bd);
         }
         default: return 0;
@@ -989,7 +990,7 @@ const ReportTemplateManagement = ({
             <div className="rtm-cell rtm-cell--gen">
               <span className="rtm-label">Generated</span>
               <span className="rtm-val rtm-val--muted" style={{ fontSize: 12 }}>
-                {formatDateTimeToIST(headerData.generatedOn)}
+                {formatDateTimeToIST(headerData.generatedOn, viewType !== 'Report')}
               </span>
               <span className="rtm-val" style={{ fontSize: 12, color: '#475569' }}>
                 {headerData.generatedBy}
@@ -1105,7 +1106,7 @@ const ReportTemplateManagement = ({
                           )}
                           {rvc('generated') && (
                             <td>
-                              <div style={{ fontSize: 12, color: '#64748b' }}>{formatDateTimeToIST(v?.generatedOn)}</div>
+                              <div style={{ fontSize: 12, color: '#64748b' }}>{formatDateTimeToIST(v?.generatedOn, false)}</div>
                               <div style={{ fontSize: 12, color: '#334155' }}>{resolveUserName(v?.generatedByUserId, v?.generatedBy)}</div>
                             </td>
                           )}

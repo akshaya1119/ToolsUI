@@ -15,6 +15,7 @@ import {
   Checkbox,
 } from "antd";
 import API from "../../hooks/api";
+import useStore from "../../stores/ProjectData";
 import { FolderAddFilled, LockFilled, UndoOutlined, PlusOutlined, MinusCircleOutlined, DeleteOutlined } from "@ant-design/icons";
 import AnimatedCard from "./AnimatedCard";
 import {
@@ -73,6 +74,7 @@ const ExtraProcessingCard = ({
   const [nodalModalError, setNodalModalError] = useState({});
   const [nodalCodes, setNodalCodes] = useState([]);
   const [loadingNodals, setLoadingNodals] = useState(false);
+  const selectedLot = useStore((state) => state.selectedLot);
 useEffect(() => {
   const finalId = projectId || localStorage.getItem("projectId");
 
@@ -83,7 +85,9 @@ useEffect(() => {
     return;
   }
 
-  API.get(`/ExtrasConfigurations/DistinctNodals/${finalId}`)
+  const params = selectedLot && Number(selectedLot) > 0 ? { lotNo: Number(selectedLot) } : {};
+
+  API.get(`/ExtrasConfigurations/DistinctNodals/${finalId}`, { params })
     .then((res) => {
       const codes = (res.data || []).map((c) => ({
         value: c,
@@ -92,7 +96,7 @@ useEffect(() => {
       setNodalCodes(codes);
     })
     .catch(console.error);
-}, []);
+}, [projectId, selectedLot]);
 
 useEffect(() => {
   if (!allowNodalConfig) {
