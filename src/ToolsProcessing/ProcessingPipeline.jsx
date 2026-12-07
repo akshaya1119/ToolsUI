@@ -1725,7 +1725,7 @@ const loadGeneratedTemplateReports = async () => {
         ? (missingCatchItems.length > 0 ? false : true)
         : (missingCatchItems.length === 0);
 
-      const selectedCatchNos = await showEnvLotSelectionModal([], action === "regenerate", {
+      const selectedCatchNos = await showEnvLotSelectionModal([], false, {
         unassignedCatches: missingCatchItems,
         assignedEnvLots: assignedCatchItems,
         generatedEnvLots,

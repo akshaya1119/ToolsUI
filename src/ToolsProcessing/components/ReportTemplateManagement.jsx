@@ -17,23 +17,24 @@ import useStore from '../../stores/ProjectData';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
+const parseDateSafe = (dateVal) => {
+  if (!dateVal) return null;
+  if (dateVal instanceof Date) return isNaN(dateVal.getTime()) ? null : dateVal;
+  let s = String(dateVal).trim();
+  if (!s || s === '-') return null;
+  if (s.includes(' ') && !s.includes('T')) s = s.replace(' ', 'T');
+  if (!s.endsWith('Z') && !s.includes('+') && !/-\d{2}:\d{2}$/.test(s)) {
+    s += 'Z';
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+};
+
 const formatDateTimeToIST = (dateVal) => {
   if (!dateVal) return '-';
   try {
-    let dateStr = String(dateVal);
-    // If it doesn't end with Z and doesn't contain a timezone offset, and is in ISO-like format, append 'Z'
-    if (
-      !dateStr.endsWith('Z') &&
-      !dateStr.includes('+') &&
-      !dateStr.match(/-\d{2}:\d{2}$/)
-    ) {
-      if (dateStr.includes(' ') && !dateStr.includes('T')) {
-        dateStr = dateStr.replace(' ', 'T');
-      }
-      dateStr = `${dateStr}Z`;
-    }
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return '-';
+    const d = parseDateSafe(dateVal);
+    if (!d) return '-';
     return d.toLocaleString('en-IN', {
       timeZone: 'Asia/Kolkata',
       day: '2-digit',
@@ -503,8 +504,8 @@ const ReportTemplateManagement = ({
     const groups = [];
     groupMap.forEach((g) => {
       g.rows.sort((a, b) =>
-        new Date(b._dbRow?.generatedAt ?? b._dbRow?.GeneratedAt ?? 0) -
-        new Date(a._dbRow?.generatedAt ?? a._dbRow?.GeneratedAt ?? 0)
+        (parseDateSafe(b._dbRow?.generatedAt ?? b._dbRow?.GeneratedAt)?.getTime() || 0) -
+        (parseDateSafe(a._dbRow?.generatedAt ?? a._dbRow?.GeneratedAt)?.getTime() || 0)
       );
       groups.push(g);
     });
@@ -549,11 +550,11 @@ const ReportTemplateManagement = ({
           return sign * ((a.lot ?? 0) - (b.lot ?? 0));
         case 'generatedOn': {
           const ad = viewType === 'Report'
-            ? new Date(a.rows[0]?.versions?.[0]?.generatedOn ?? 0)
-            : new Date(a.rows[0]?._dbRow?.generatedAt ?? a.rows[0]?._dbRow?.GeneratedAt ?? 0);
+            ? (parseDateSafe(a.rows[0]?.versions?.[0]?.generatedOn)?.getTime() || 0)
+            : (parseDateSafe(a.rows[0]?._dbRow?.generatedAt ?? a.rows[0]?._dbRow?.GeneratedAt)?.getTime() || 0);
           const bd = viewType === 'Report'
-            ? new Date(b.rows[0]?.versions?.[0]?.generatedOn ?? 0)
-            : new Date(b.rows[0]?._dbRow?.generatedAt ?? b.rows[0]?._dbRow?.GeneratedAt ?? 0);
+            ? (parseDateSafe(b.rows[0]?.versions?.[0]?.generatedOn)?.getTime() || 0)
+            : (parseDateSafe(b.rows[0]?._dbRow?.generatedAt ?? b.rows[0]?._dbRow?.GeneratedAt)?.getTime() || 0);
           return sign * (ad - bd);
         }
         default: return 0;
